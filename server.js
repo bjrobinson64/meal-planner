@@ -21,7 +21,12 @@ if (row.count === 0) {
     insert.run(meal.name);
   }
 }
+
+//Prepared Statements
 const listMeals = db.prepare("SELECT * FROM meals ORDER BY name");
+const insertMeal = db.prepare(`INSERT INTO meals (name, source_url) 
+                               VALUES (?,?)`);
+const getMealById = db.prepare("SELECT * FROM meals WHERE id = ?");
 
 app.use(express.json());
 //Routes
@@ -36,9 +41,12 @@ app.get("/api/meals", (req, res) => {
 app.post("/api/meals", (req, res) => {
   const { name, source_url } = req.body;
 
-  if (!name || !name.trim()) {
+  if (!name || typeof name !== "string" || !name.trim()) {
     return res.status(400).json({ error: "Name is required" });
   }
+
+  const result = insertMeal.run(name.trim(), source_url ?? null);
+  res.status(201).json(getMealById.get(result.lastInsertRowid));
 });
 
 app.listen(port, () => {

@@ -23,12 +23,22 @@ if (row.count === 0) {
 }
 const listMeals = db.prepare("SELECT * FROM meals ORDER BY name");
 
+app.use(express.json());
+//Routes
 app.get("/", (req, res) => {
-  res.send("Hello World");
+  res.send("Meal Planner");
 });
 
 app.get("/api/meals", (req, res) => {
   res.json(listMeals.all());
+});
+
+app.post("/api/meals", (req, res) => {
+  const { name, source_url } = req.body;
+
+  if (!name || !name.trim()) {
+    return res.status(400).json({ error: "Name is required" });
+  }
 });
 
 app.listen(port, () => {

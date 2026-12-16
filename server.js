@@ -1,4 +1,5 @@
 const { DatabaseSync } = require("node:sqlite");
+const path = require("node:path");
 const express = require("express");
 const app = express();
 const port = 3000;
@@ -29,11 +30,8 @@ const insertMeal = db.prepare(`INSERT INTO meals (name, source_url)
 const getMealById = db.prepare("SELECT * FROM meals WHERE id = ?");
 
 app.use(express.json());
+app.use(express.static(path.join(__dirname, "public")));
 //Routes
-app.get("/", (req, res) => {
-  res.send("Meal Planner");
-});
-
 app.get("/api/meals", (req, res) => {
   res.json(listMeals.all());
 });

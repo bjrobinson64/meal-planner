@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Meal Planner</title>
+  </head>
+  <body>
+    <h1>Meal Planner</h1>
+    <form id="meal-form">
+      <div>
+        <label for="meal-name">Name</label>
+        <input id="meal-name" type="text" required />
+      </div>
+      <div>
+        <label for="meal-url">Source URL</label>
+        <input id="meal-url" type="url" />
+      </div>
+
+      <button type="submit">Add Meal</button>
+    </form>
+    <p id="error"></p>
+    <ul id="meals"></ul>
+    <script src="app.js"></script>
+  </body>
+</html>

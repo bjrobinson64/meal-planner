@@ -2,7 +2,7 @@ const { DatabaseSync } = require("node:sqlite");
 const express = require("express");
 const app = express();
 const port = 3000;
-const meals = [
+const seedMeals = [
   { name: "Pot Roast" },
   { name: "Steak, rice, and Cheese" },
   { name: "Pizza" },
@@ -17,7 +17,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS meals(
 const row = db.prepare("SELECT COUNT(*) AS count FROM meals").get();
 if (row.count === 0) {
   const insert = db.prepare("INSERT INTO meals (name) VALUES (?)");
-  for (const meal of meals) {
+  for (const meal of seedMeals) {
     insert.run(meal.name);
   }
 }
@@ -26,7 +26,8 @@ app.get("/", (req, res) => {
 });
 
 app.get("/api/meals", (req, res) => {
-  res.json(meals);
+  const query = db.prepare("SELECT * FROM MEALS ORDER BY name").all();
+  res.json(query);
 });
 
 app.listen(port, () => {

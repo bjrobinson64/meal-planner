@@ -21,15 +21,16 @@ if (row.count === 0) {
     insert.run(meal.name);
   }
 }
+const listMeals = db.prepare("SELECT * FROM meals ORDER BY name");
+
 app.get("/", (req, res) => {
   res.send("Hello World");
 });
 
 app.get("/api/meals", (req, res) => {
-  const query = db.prepare("SELECT * FROM MEALS ORDER BY name").all();
-  res.json(query);
+  res.json(listMeals.all());
 });
 
 app.listen(port, () => {
-  console.log(`Meal Palnner running at http://localhost:${port}`);
+  console.log(`Meal Planner running at http://localhost:${port}`);
 });

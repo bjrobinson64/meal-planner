@@ -95,6 +95,8 @@ const getCookLogsByMeal = db.prepare(`
     ORDER BY cooked_on DESC
     `);
 
+const deleteCookLog = db.prepare("DELETE FROM cook_log where id = ?");
+
 //express settings -------------------------------------------------------------------------------
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
@@ -185,6 +187,15 @@ app.get("/api/meals/:id/cooks", (req, res) => {
   }
 
   res.status(200).json(getCookLogsByMeal.all(id));
+});
+
+app.delete("/api/cooks/:id", (req, res) => {
+  const result = deleteCookLog.run(Number(req.params.id));
+  if (result.changes === 0) {
+    return res.status(404).json({ error: "Cook not found" });
+  }
+
+  res.status(204).end();
 });
 
 app.listen(port, () => {

@@ -55,7 +55,7 @@ if (row.count === 0) {
   }
 }
 
-//Prepared Statements
+//Prepared Statements------------------------------------------------------------------------
 const listMeals = db.prepare(`
     SELECT meals.*, MAX(cook_log.cooked_on) AS last_cooked
     FROM meals
@@ -63,11 +63,13 @@ const listMeals = db.prepare(`
     GROUP BY meals.id
     ORDER BY meals.name
     `);
+
 const insertMeal = db.prepare(`
     INSERT INTO meals (name, source_url, ingredients, instructions) 
     VALUES (?,?,?,?)
     `);
 const getMealById = db.prepare("SELECT * FROM meals WHERE id = ?");
+
 const updateMeal = db.prepare(`
     UPDATE meals 
     SET name = ?, 
@@ -76,15 +78,28 @@ const updateMeal = db.prepare(`
         instructions = ? 
     WHERE id = ?
 `);
+
 const deleteMeal = db.prepare("DELETE FROM meals WHERE id = ?");
 
+const insertCookLog = db.prepare(`
+    INSERT INTO cook_log(meal_id, cooked_on, notes)
+    VALUES (?,?,?)
+    `);
+
+const getCookLogById = db.prepare("SELECT * FROM cook_log WHERE id = ?");
+
+//express settings -------------------------------------------------------------------------------
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-//functions
+//functions-------------------------------------------------------------------------------------------
 
 function isValidName(name) {
   return typeof name === "string" && name.trim() !== "";
+}
+
+function isValidDate(date) {
+  return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date);
 }
 
 //Routes
@@ -138,6 +153,21 @@ app.put("/api/meals/:id", (req, res) => {
   }
 
   return res.status(200).json(getMealById.get(id));
+});
+
+app.post("/api/meals/:id/cooks", (req, res) => {
+  const { cooked_on, notes } = req.body;
+  const id = Number(req.params.id);
+
+  if (!getMealById.get(id)) {
+    return res.status(404).json({ error: "Meal not found" });
+  }
+  if (!isValidDate(cooked_on)) {
+    return res.status(400).json({ error: "Invalid Date" });
+  }
+
+  const result = insertCookLog.run(id, cooked_on, notes || null);
+  res.status(201).json(getCookLogById.get(result.lastInsertRowid));
 });
 
 app.listen(port, () => {

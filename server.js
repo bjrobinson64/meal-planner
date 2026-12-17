@@ -9,19 +9,42 @@ const seedMeals = [
   { name: "Pizza" },
 ];
 const db = new DatabaseSync("./meals.db");
-db.exec(`CREATE TABLE IF NOT EXISTS meals(
-            id INTEGER PRIMARY KEY,
-            name TEXT NOT NULL,
-            source_url TEXT, 
-            created_at TEXT DEFAULT (datetime('now')))`);
+
+db.exec(`
+    PRAGMA foreign_keys = ON
+    `);
+
+db.exec(`
+    CREATE TABLE IF NOT EXISTS meals(
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        source_url TEXT, 
+        created_at TEXT DEFAULT (datetime('now')))
+            `);
 
 const { user_version } = db.prepare("PRAGMA user_version").get();
+
 if (user_version < 1) {
-  db.exec(`BEGIN;
-             ALTER TABLE meals ADD COLUMN ingredients TEXT;
-             ALTER TABLE meals ADD COLUMN instructions TEXT;
-             PRAGMA user_version = 1;
-             COMMIT;`);
+  db.exec(`
+    BEGIN;
+    ALTER TABLE meals ADD COLUMN ingredients TEXT;
+    ALTER TABLE meals ADD COLUMN instructions TEXT;
+    PRAGMA user_version = 1;
+    COMMIT;
+    `);
+}
+if (user_version < 2) {
+  db.exec(`
+    BEGIN;
+    CREATE TABLE IF NOT EXISTS cook_log(
+        id INTEGER PRIMARY KEY,
+        meal_id INTEGER NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
+        cooked_on TEXT NOT NULL,
+        notes TEXT
+        );
+    PRAGMA user_version = 2;
+    COMMIT;
+    `);
 }
 
 const row = db.prepare("SELECT COUNT(*) AS count FROM meals").get();
@@ -33,14 +56,26 @@ if (row.count === 0) {
 }
 
 //Prepared Statements
-const listMeals = db.prepare("SELECT * FROM meals ORDER BY name");
-const insertMeal =
-  db.prepare(`INSERT INTO meals (name, source_url, ingredients, instructions) 
-                               VALUES (?,?,?,?)`);
+const listMeals = db.prepare(`
+    SELECT meals.*, MAX(cook_log.cooked_on) AS last_cooked
+    FROM meals
+    LEFT JOIN cook_log ON cook_log.meal_id = meals.id
+    GROUP BY meals.id
+    ORDER BY meals.name
+    `);
+const insertMeal = db.prepare(`
+    INSERT INTO meals (name, source_url, ingredients, instructions) 
+    VALUES (?,?,?,?)
+    `);
 const getMealById = db.prepare("SELECT * FROM meals WHERE id = ?");
-const updateMeal = db.prepare(
-  "UPDATE meals SET name = ?, source_url = ?, ingredients = ?, instructions = ? WHERE id = ?",
-);
+const updateMeal = db.prepare(`
+    UPDATE meals 
+    SET name = ?, 
+        source_url = ?, 
+        ingredients = ?, 
+        instructions = ? 
+    WHERE id = ?
+`);
 const deleteMeal = db.prepare("DELETE FROM meals WHERE id = ?");
 
 app.use(express.json());

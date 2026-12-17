@@ -15,6 +15,15 @@ db.exec(`CREATE TABLE IF NOT EXISTS meals(
             source_url TEXT, 
             created_at TEXT DEFAULT (datetime('now')))`);
 
+const { user_version } = db.prepare("PRAGMA user_version").get();
+if (user_version < 1) {
+  db.exec(`BEGIN;
+             ALTER TABLE meals ADD COLUMN ingredients TEXT;
+             ALTER TABLE meals ADD COLUMN instructions TEXT;
+             PRAGMA user_version = 1;
+             COMMIT;`);
+}
+
 const row = db.prepare("SELECT COUNT(*) AS count FROM meals").get();
 if (row.count === 0) {
   const insert = db.prepare("INSERT INTO meals (name) VALUES (?)");
@@ -25,11 +34,12 @@ if (row.count === 0) {
 
 //Prepared Statements
 const listMeals = db.prepare("SELECT * FROM meals ORDER BY name");
-const insertMeal = db.prepare(`INSERT INTO meals (name, source_url) 
-                               VALUES (?,?)`);
+const insertMeal =
+  db.prepare(`INSERT INTO meals (name, source_url, ingredients, instructions) 
+                               VALUES (?,?,?,?)`);
 const getMealById = db.prepare("SELECT * FROM meals WHERE id = ?");
 const updateMeal = db.prepare(
-  "UPDATE meals SET name = ?, source_url = ? WHERE id = ?",
+  "UPDATE meals SET name = ?, source_url = ?, ingredients = ?, instructions = ? WHERE id = ?",
 );
 const deleteMeal = db.prepare("DELETE FROM meals WHERE id = ?");
 
@@ -48,13 +58,18 @@ app.get("/api/meals", (req, res) => {
 });
 
 app.post("/api/meals", (req, res) => {
-  const { name, source_url } = req.body;
+  const { name, source_url, ingredients, instructions } = req.body;
 
   if (!isValidName(name)) {
     return res.status(400).json({ error: "Invalid Name" });
   }
 
-  const result = insertMeal.run(name.trim(), source_url ?? null);
+  const result = insertMeal.run(
+    name.trim(),
+    source_url ?? null,
+    ingredients ?? null,
+    instructions ?? null,
+  );
   res.status(201).json(getMealById.get(result.lastInsertRowid));
 });
 
@@ -68,14 +83,20 @@ app.delete("/api/meals/:id", (req, res) => {
 });
 
 app.put("/api/meals/:id", (req, res) => {
-  const { name, source_url } = req.body;
+  const { name, source_url, ingredients, instructions } = req.body;
   const id = Number(req.params.id);
 
   if (!isValidName(name)) {
     return res.status(400).json({ error: "Invalid Name" });
   }
 
-  const result = updateMeal.run(name.trim(), source_url ?? null, Number(id));
+  const result = updateMeal.run(
+    name.trim(),
+    source_url ?? null,
+    ingredients ?? null,
+    instructions ?? null,
+    id,
+  );
 
   if (result.changes === 0) {
     return res.status(404).json({ error: "Meal not found" });

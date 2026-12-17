@@ -88,6 +88,13 @@ const insertCookLog = db.prepare(`
 
 const getCookLogById = db.prepare("SELECT * FROM cook_log WHERE id = ?");
 
+const getCookLogsByMeal = db.prepare(`
+    SELECT * 
+    FROM cook_log
+    WHERE meal_id = ?
+    ORDER BY cooked_on DESC
+    `);
+
 //express settings -------------------------------------------------------------------------------
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
@@ -168,6 +175,16 @@ app.post("/api/meals/:id/cooks", (req, res) => {
 
   const result = insertCookLog.run(id, cooked_on, notes || null);
   res.status(201).json(getCookLogById.get(result.lastInsertRowid));
+});
+
+app.get("/api/meals/:id/cooks", (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!getMealById.get(id)) {
+    return res.status(404).json({ error: "Meal not found" });
+  }
+
+  res.status(200).json(getCookLogsByMeal.all(id));
 });
 
 app.listen(port, () => {

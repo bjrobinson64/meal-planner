@@ -36,6 +36,12 @@ const deleteMeal = db.prepare("DELETE FROM meals WHERE id = ?");
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
+//functions
+
+function isValidName(name) {
+  return typeof name === "string" && name.trim() !== "";
+}
+
 //Routes
 app.get("/api/meals", (req, res) => {
   res.json(listMeals.all());
@@ -44,7 +50,7 @@ app.get("/api/meals", (req, res) => {
 app.post("/api/meals", (req, res) => {
   const { name, source_url } = req.body;
 
-  if (!name || typeof name !== "string" || !name.trim()) {
+  if (!isValidName(name)) {
     return res.status(400).json({ error: "Name is required" });
   }
 

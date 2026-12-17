@@ -51,7 +51,7 @@ app.post("/api/meals", (req, res) => {
   const { name, source_url } = req.body;
 
   if (!isValidName(name)) {
-    return res.status(400).json({ error: "Name is required" });
+    return res.status(400).json({ error: "Invalid Name" });
   }
 
   const result = insertMeal.run(name.trim(), source_url ?? null);
@@ -65,6 +65,23 @@ app.delete("/api/meals/:id", (req, res) => {
   }
 
   res.status(204).end();
+});
+
+app.put("/api/meals/:id", (req, res) => {
+  const { name, source_url } = req.body;
+  const id = Number(req.params.id);
+
+  if (!isValidName(name)) {
+    return res.status(400).json({ error: "Invalid Name" });
+  }
+
+  const result = updateMeal.run(name.trim(), source_url ?? null, Number(id));
+
+  if (result.changes === 0) {
+    return res.status(404).json({ error: "Meal not found" });
+  }
+
+  return res.status(200).json(getMealById.get(id));
 });
 
 app.listen(port, () => {

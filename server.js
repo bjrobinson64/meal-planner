@@ -28,9 +28,14 @@ const listMeals = db.prepare("SELECT * FROM meals ORDER BY name");
 const insertMeal = db.prepare(`INSERT INTO meals (name, source_url) 
                                VALUES (?,?)`);
 const getMealById = db.prepare("SELECT * FROM meals WHERE id = ?");
+const updateMeal = db.prepare(
+  "UPDATE meals SET name = ?, source_url = ? WHERE id = ?",
+);
+const deleteMeal = db.prepare("DELETE FROM meals WHERE id = ?");
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
+
 //Routes
 app.get("/api/meals", (req, res) => {
   res.json(listMeals.all());
@@ -45,6 +50,15 @@ app.post("/api/meals", (req, res) => {
 
   const result = insertMeal.run(name.trim(), source_url ?? null);
   res.status(201).json(getMealById.get(result.lastInsertRowid));
+});
+
+app.delete("/api/meals/:id", (req, res) => {
+  const result = deleteMeal.run(Number(req.params.id));
+  if (result.changes === 0) {
+    return res.status(404).json({ error: "Meal not found" });
+  }
+
+  res.status(204).end();
 });
 
 app.listen(port, () => {

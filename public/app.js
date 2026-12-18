@@ -55,6 +55,22 @@ function weekDays() {
   return days;
 }
 
+async function savePlan(date, mealId, isLeftover) {
+  const res = await fetch(`/api/plan/${date}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ meal_id: mealId, is_leftover: isLeftover }),
+  });
+
+  if (!res.ok) {
+    const data = await res.json();
+    errorText.textContent = data.error;
+    return;
+  }
+  errorText.textContent = "";
+  loadMeals();
+}
+
 async function loadWeek(meals) {
   const days = weekDays();
   const res = await fetch(`/api/plan?from=${days[0].date}&to=${days[6].date}`);
@@ -75,6 +91,15 @@ async function loadWeek(meals) {
 
     const mealCell = document.createElement("td");
     const select = document.createElement("select");
+
+    select.addEventListener("change", async () => {
+      if (select.value === "") {
+        const res = await fetch(`/api/plan/${day.date}`, { method: "DELETE" });
+        loadMeals();
+        return;
+      }
+      savePlan(day.date, select.value, checkbox.checked);
+    });
 
     const noneOption = document.createElement("option");
     noneOption.value = "";
@@ -98,6 +123,10 @@ async function loadWeek(meals) {
 
     checkbox.checked = plan?.is_leftover === 1;
     checkbox.disabled = !plan;
+
+    checkbox.addEventListener("change", () => {
+      savePlan(day.date, select.value, checkbox.checked);
+    });
 
     leftoverCell.append(checkbox, " Leftovers");
 

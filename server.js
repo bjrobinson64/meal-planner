@@ -10,6 +10,7 @@ const seedMeals = [
 ];
 const db = new DatabaseSync("./meals.db");
 
+//Build DB--------------------------------------------------------
 db.exec(`
     PRAGMA foreign_keys = ON
     `);
@@ -36,7 +37,7 @@ if (user_version < 1) {
 if (user_version < 2) {
   db.exec(`
     BEGIN;
-    CREATE TABLE IF NOT EXISTS cook_log(
+    CREATE TABLE cook_log(
         id INTEGER PRIMARY KEY,
         meal_id INTEGER NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
         cooked_on TEXT NOT NULL,
@@ -47,6 +48,21 @@ if (user_version < 2) {
     `);
 }
 
+if (user_version < 3) {
+  db.exec(`
+    BEGIN;
+    CREATE TABLE meal_plan(
+        id INTEGER PRIMARY KEY,
+        planned_on TEXT NOT NULL UNIQUE,
+        meal_id INTEGER NOT NULL REFERENCES meals(id) ON DELETE CASCADE,
+        is_leftover INTEGER NOT NULL DEFAULT 0 CHECK (is_leftover IN (0,1))
+    );
+    PRAGMA user_version = 3;
+    COMMIT;
+    `);
+}
+
+//Seeding---------------------------------------------------------
 const row = db.prepare("SELECT COUNT(*) AS count FROM meals").get();
 if (row.count === 0) {
   const insert = db.prepare("INSERT INTO meals (name) VALUES (?)");
@@ -96,6 +112,14 @@ const getCookLogsByMeal = db.prepare(`
     `);
 
 const deleteCookLog = db.prepare("DELETE FROM cook_log where id = ?");
+
+const getMealPlan = db.prepare(`
+    SELECT meal_plan.planned_on, meal_plan.is_leftover, meals.id AS meal_id, meals.name
+    FROM meal_plan
+    JOIN meals ON meals.id = meal_plan.meal_id
+    WHERE meal_plan.planned_on BETWEEN ? AND ?
+    ORDER BY meal_plan.planned_on
+    `);
 
 //express settings -------------------------------------------------------------------------------
 app.use(express.json());
@@ -196,6 +220,17 @@ app.delete("/api/cooks/:id", (req, res) => {
   }
 
   res.status(204).end();
+});
+
+app.get("/api/plan", (req, res) => {
+  const from = req.query.from;
+  const to = req.query.to;
+
+  if (!isValidDate(from) || !isValidDate(to)) {
+    return res.status(400).json({ error: "Invalid Date" });
+  }
+
+  res.status(200).json(getMealPlan.all(from, to));
 });
 
 app.listen(port, () => {

@@ -146,6 +146,8 @@ function isValidDate(date) {
 }
 
 //Routes
+
+//Meal Routes ----------------------------------------------------
 app.get("/api/meals", (req, res) => {
   res.json(listMeals.all());
 });
@@ -198,6 +200,7 @@ app.put("/api/meals/:id", (req, res) => {
   return res.status(200).json(getMealById.get(id));
 });
 
+//Cook routes------------------------------------------------------------------------------------------
 app.post("/api/meals/:id/cooks", (req, res) => {
   const { cooked_on, notes } = req.body;
   const id = Number(req.params.id);
@@ -232,6 +235,7 @@ app.delete("/api/cooks/:id", (req, res) => {
   res.status(204).end();
 });
 
+//Plan routes----------------------------------------------------------------------------
 app.get("/api/plan", (req, res) => {
   const from = req.query.from;
   const to = req.query.to;

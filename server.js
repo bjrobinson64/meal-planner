@@ -168,15 +168,6 @@ app.post("/api/meals", (req, res) => {
   res.status(201).json(getMealById.get(result.lastInsertRowid));
 });
 
-app.delete("/api/meals/:id", (req, res) => {
-  const result = deleteMeal.run(Number(req.params.id));
-  if (result.changes === 0) {
-    return res.status(404).json({ error: "Meal not found" });
-  }
-
-  res.status(204).end();
-});
-
 app.put("/api/meals/:id", (req, res) => {
   const { name, source_url, ingredients, instructions } = req.body;
   const id = Number(req.params.id);
@@ -200,7 +191,26 @@ app.put("/api/meals/:id", (req, res) => {
   return res.status(200).json(getMealById.get(id));
 });
 
+app.delete("/api/meals/:id", (req, res) => {
+  const result = deleteMeal.run(Number(req.params.id));
+  if (result.changes === 0) {
+    return res.status(404).json({ error: "Meal not found" });
+  }
+
+  res.status(204).end();
+});
+
 //Cook routes------------------------------------------------------------------------------------------
+app.get("/api/meals/:id/cooks", (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!getMealById.get(id)) {
+    return res.status(404).json({ error: "Meal not found" });
+  }
+
+  res.status(200).json(getCookLogsByMeal.all(id));
+});
+
 app.post("/api/meals/:id/cooks", (req, res) => {
   const { cooked_on, notes } = req.body;
   const id = Number(req.params.id);
@@ -214,16 +224,6 @@ app.post("/api/meals/:id/cooks", (req, res) => {
 
   const result = insertCookLog.run(id, cooked_on, notes || null);
   res.status(201).json(getCookLogById.get(result.lastInsertRowid));
-});
-
-app.get("/api/meals/:id/cooks", (req, res) => {
-  const id = Number(req.params.id);
-
-  if (!getMealById.get(id)) {
-    return res.status(404).json({ error: "Meal not found" });
-  }
-
-  res.status(200).json(getCookLogsByMeal.all(id));
 });
 
 app.delete("/api/cooks/:id", (req, res) => {

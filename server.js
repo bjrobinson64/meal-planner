@@ -72,6 +72,8 @@ if (row.count === 0) {
 }
 
 //Prepared Statements------------------------------------------------------------------------
+
+//Meal Statements
 const listMeals = db.prepare(`
     SELECT meals.*, MAX(cook_log.cooked_on) AS last_cooked
     FROM meals
@@ -97,6 +99,7 @@ const updateMeal = db.prepare(`
 
 const deleteMeal = db.prepare("DELETE FROM meals WHERE id = ?");
 
+//Cook Statements
 const insertCookLog = db.prepare(`
     INSERT INTO cook_log(meal_id, cooked_on, notes)
     VALUES (?,?,?)
@@ -113,6 +116,7 @@ const getCookLogsByMeal = db.prepare(`
 
 const deleteCookLog = db.prepare("DELETE FROM cook_log where id = ?");
 
+//Plan Statenents
 const getMealPlan = db.prepare(`
     SELECT meal_plan.planned_on, meal_plan.is_leftover, meals.id AS meal_id, meals.name
     FROM meal_plan

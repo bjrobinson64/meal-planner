@@ -7,6 +7,7 @@ const submitButton = document.querySelector("#submit-button");
 const cancelButton = document.querySelector("#cancel-button");
 const ingredientsInput = document.querySelector("#meal-ingredients");
 const instructionsInput = document.querySelector("#meal-instructions");
+const week = document.querySelector("#week");
 
 let editingId = null;
 
@@ -31,6 +32,78 @@ function addSection(parent, title, text) {
 
 function todayString() {
   return new Date().toLocaleDateString("en-CA");
+}
+
+function weekDays() {
+  const days = [];
+
+  for (let i = 0; i < 7; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i - d.getDay());
+
+    const day = {
+      date: d.toLocaleDateString("en-CA"),
+      label: d.toLocaleDateString("en-US", {
+        weekday: "short",
+        month: "numeric",
+        day: "numeric",
+      }),
+    };
+    days.push(day);
+  }
+
+  return days;
+}
+
+async function loadWeek(meals) {
+  const days = weekDays();
+  const res = await fetch(`/api/plan?from=${days[0].date}&to=${days[6].date}`);
+  const planRows = await res.json();
+
+  const planMap = new Map();
+  for (const p of planRows) {
+    planMap.set(p.planned_on, p);
+  }
+
+  week.replaceChildren();
+
+  for (const day of days) {
+    const plan = planMap.get(day.date);
+    const row = document.createElement("tr");
+    const label = document.createElement("td");
+    label.textContent = day.label;
+
+    const mealCell = document.createElement("td");
+    const select = document.createElement("select");
+
+    const noneOption = document.createElement("option");
+    noneOption.value = "";
+    noneOption.textContent = "- Nothing -";
+    select.append(noneOption);
+
+    for (const meal of meals) {
+      const option = document.createElement("option");
+      option.value = meal.id;
+      option.textContent = meal.name;
+
+      select.append(option);
+    }
+
+    select.value = plan?.meal_id ?? "";
+    mealCell.append(select);
+
+    const leftoverCell = document.createElement("td");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+
+    checkbox.checked = plan?.is_leftover === 1;
+    checkbox.disabled = !plan;
+
+    leftoverCell.append(checkbox, " Leftovers");
+
+    row.append(label, mealCell, leftoverCell);
+    week.append(row);
+  }
 }
 
 function lastMadeText(lastCooked) {
@@ -189,6 +262,7 @@ async function loadMeals() {
 
     list.append(li);
   }
+  loadWeek(meals);
 }
 
 form.addEventListener("submit", async (event) => {

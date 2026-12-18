@@ -14,6 +14,13 @@ A dinner planner for one person: saved meals with recipes, a cook log, and a wee
 - **Writing to the database during reviews:** reads are fine, but don't run PUT/POST/DELETE against the owner's `meals.db` without asking. Give them the test commands instead.
 - **Never stop the owner's server processes.**
 
+### Keep the docs current
+After every major change, update **both `CLAUDE.md` and `README.md`** before the work is considered done. A major change is a finished stage or step, or anything that changes features, the API, the data model, or how to run the app.
+- **`CLAUDE.md`:** the roadmap status, the open items, and any changed conventions, data model, or API.
+- **`README.md`:** the features, the data model, the API table, the run instructions, and the roadmap checklist.
+
+**Who writes it:** the docs aren't code, so Claude may write these updates directly. Then show the owner what changed, so they can review it and commit it together with the code change, or right after.
+
 ### Slips to watch for in reviews
 These have come up repeatedly, so check for them first:
 - **Elements built but never appended.** Also: functions that build something but never `return` it.

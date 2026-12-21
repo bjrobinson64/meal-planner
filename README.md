@@ -17,6 +17,18 @@ Save your meals with their recipes, log each time you make one, and plan the wee
 - **Database:** SQLite, using Node's built-in `node:sqlite` module.
 - **Front end:** plain HTML and JavaScript. It uses the DOM directly and `fetch` for the API, with no framework and no build step.
 
+### Project layout
+```
+server.js        entry point: middleware, routers, static files
+db.js            SQLite connection, migrations, seed data
+validate.js      input validation helpers
+routes/
+  meals.js       /api/meals
+  cooks.js       /api/meals/:id/cooks and /api/cooks
+  plan.js        /api/plan
+public/          the front end (index.html, app.js)
+```
+
 ## Running it locally
 **Requires:** Node.js 26 or newer (for `node:sqlite`).
 
@@ -75,7 +87,7 @@ Open http://localhost:3000. On first run, the app creates `meals.db` and adds a 
 - [x] Cook log and "last made"
 - [x] Weekly plan with leftover days
 - [x] "Made it" and "+ leftovers tomorrow" shortcuts in the week view
-- [ ] Split the server into modules (database, validation, one router per resource)
+- [x] Split the server into modules (database, validation, one router per resource)
 - [ ] Suggest a week: meal tags, how many days a meal lasts, suggestions that favor meals you haven't had in a while
 - [ ] Unit tests
 - [ ] Styling, and a layout that works on a phone

@@ -32,9 +32,18 @@ These have come up repeatedly, so check for them first:
 
 ## Stack and conventions
 - **Node 26+, Express 5 (CommonJS), built-in `node:sqlite` (`DatabaseSync`), plain HTML/JS front end.** There's no build step and no front-end framework.
+- **Code layout:**
+  - `server.js`: the entry file (~17 lines). It sets up middleware, mounts the routers, serves `public/`, and listens.
+  - `db.js`: the connection, `PRAGMA foreign_keys`, migrations, and seeding. It exports `db`, and module caching means one connection is shared.
+  - `validate.js`: exports `{ isValidName, isValidDate }`.
+  - `routes/meals.js`, mounted at `/api/meals`.
+  - `routes/plan.js`, mounted at `/api/plan`.
+  - `routes/cooks.js`, mounted at `/api`, because it serves both `/meals/:id/cooks` and `/cooks`.
+  - Each router prepares its own statements. `getMealById` is duplicated on purpose, to keep each file self-contained.
+  - Imports use destructuring, and each file requires only what it uses.
 - **Run it:** `npm install`, then `npm run dev` (that's `node --watch server.js`). Then open http://localhost:3000.
 - **Database:** `meals.db` is git-ignored. A fresh database is created and seeded on first run.
-- **Migrations:** each one is an `if (user_version < N)` block in `server.js`, wrapped in `BEGIN`/`COMMIT`, ending with `PRAGMA user_version = N`. Back up `meals.db` before running a new migration. Currently at **version 3**.
+- **Migrations:** each one is an `if (user_version < N)` block in `db.js`, wrapped in `BEGIN`/`COMMIT`, ending with `PRAGMA user_version = N`. Back up `meals.db` before running a new migration. Currently at **version 3**.
 - **Foreign keys:** `PRAGMA foreign_keys = ON` is run per connection. Child rows use `ON DELETE CASCADE`.
 - **Dates:** stored as `YYYY-MM-DD` text.
   - In the browser, use `toLocaleDateString("en-CA")` to get today's local date.
@@ -76,8 +85,8 @@ These have come up repeatedly, so check for them first:
 | 3b A | Plan table and API | done |
 | 3b B1 | "This week" section, Sun–Sat: meal dropdown and Leftovers checkbox per day, saves on change | done |
 | **3b B2** | **"Made it" button** (cook days only: logs a cook for that row's date) and **"+ leftovers tomorrow"** (PUTs the next day's date with the same meal, `is_leftover: true`; not on Saturday). A row shows "✓ Made" when the cook log has that meal on that date (a `Set` of `"mealId|date"` keys). | done |
-| **3c** | Split `server.js`: `db.js`, `validate.js`, and `routes/` with `express.Router()`. Teaches CommonJS modules and module caching. | **next** |
-| 4 | Suggest my week: tags, "lasts N days" on meals, suggestion logic, first unit tests (e.g. `weekDays()` with a fixed date) | |
+| 3c | Split `server.js`: `db.js`, `validate.js`, and `routes/` with `express.Router()`. Teaches CommonJS modules and module caching. | done |
+| **4** | Suggest my week: tags, "lasts N days" on meals, suggestion logic, first unit tests (e.g. `weekDays()` with a fixed date) | **next** (or Styling first; owner's choice) |
 | Styling | CSS basics, flexbox, CSS variables, responsive layout for phones. Possibly split `app.js` into ES modules. Can come before or after stage 4. | |
 | 5 | Grocery list from the week's ingredients | |
 | 6 | Deploy / phone access, and production basics (e.g. hide Express error pages) | |
@@ -87,6 +96,8 @@ These have come up repeatedly, so check for them first:
 - **Optional:** add an `isValidDate` check to `DELETE /api/plan/:date` (a bad date currently gives 404 instead of 400).
 - **Optional:** the two "log a cook" fetches (history form and "Made it") could share a `logCook(mealId, date)` helper.
 - **Optional:** `loadWeek` awaits the plan and cooks fetches one after the other; `Promise.all` would run them together.
+- **Optional:** open the database with `path.join(__dirname, "meals.db")` in `db.js`, so it doesn't depend on the folder node was started from. Do this before stage 6.
+- **Optional:** make the error messages consistent (cooks says "Invalid date"; the others say "Invalid Date").
 - **Stage 4 edge case:** a leftover day can exist without a cook day before it.
 
 ## Owner's preferences

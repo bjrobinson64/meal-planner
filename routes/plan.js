@@ -1,5 +1,5 @@
 const express = require("express");
-const isValidDate = require("../validate").isValidDate;
+const { isValidDate } = require("../validate");
 const db = require("../db");
 
 const router = express.Router();

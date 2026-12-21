@@ -2,6 +2,7 @@ const path = require("node:path");
 const express = require("express");
 const { isValidName, isValidDate } = require("./validate");
 const db = require("./db");
+const planRoutes = require("./routes/plan");
 const app = express();
 const port = 3000;
 
@@ -55,27 +56,9 @@ const getCookLogsByDate = db.prepare(`
     FROM cook_log 
     WHERE cooked_on BETWEEN ? AND ?`);
 
-//Plan Statements
-const getMealPlan = db.prepare(`
-    SELECT meal_plan.planned_on, meal_plan.is_leftover, meals.id AS meal_id, meals.name
-    FROM meal_plan
-    JOIN meals ON meals.id = meal_plan.meal_id
-    WHERE meal_plan.planned_on BETWEEN ? AND ?
-    ORDER BY meal_plan.planned_on
-    `);
-
-const insertMealPlan = db.prepare(`
-    INSERT INTO meal_plan (planned_on, meal_id, is_leftover)
-    VALUES (?,?,?)
-    ON CONFLICT(planned_on) DO UPDATE SET
-        meal_id = excluded.meal_id,
-        is_leftover = excluded.is_leftover
-    `);
-
-const deleteMealPlan = db.prepare("DELETE FROM meal_plan WHERE planned_on = ?");
-
 //express settings -------------------------------------------------------------------------------
 app.use(express.json());
+app.use("/api/plan", planRoutes);
 app.use(express.static(path.join(__dirname, "public")));
 
 //Routes
@@ -176,46 +159,6 @@ app.delete("/api/cooks/:id", (req, res) => {
     return res.status(404).json({ error: "Cook not found" });
   }
 
-  res.status(204).end();
-});
-
-//Plan routes----------------------------------------------------------------------------
-app.get("/api/plan", (req, res) => {
-  const from = req.query.from;
-  const to = req.query.to;
-
-  if (!isValidDate(from) || !isValidDate(to)) {
-    return res.status(400).json({ error: "Invalid Date" });
-  }
-
-  res.status(200).json(getMealPlan.all(from, to));
-});
-
-app.put("/api/plan/:date", (req, res) => {
-  const date = req.params.date;
-  const { meal_id, is_leftover } = req.body;
-  const mealId = Number(meal_id);
-
-  if (!isValidDate(date)) {
-    return res.status(400).json({ error: "Invalid Date" });
-  }
-
-  if (!getMealById.get(mealId)) {
-    return res.status(404).json({ error: "Meal not found" });
-  }
-
-  insertMealPlan.run(date, mealId, is_leftover ? 1 : 0);
-
-  res.status(200).json(getMealPlan.get(date, date));
-});
-
-app.delete("/api/plan/:date", (req, res) => {
-  const date = req.params.date;
-
-  const result = deleteMealPlan.run(date);
-  if (result.changes === 0) {
-    return res.status(404).json({ error: "Plan not found" });
-  }
   res.status(204).end();
 });
 

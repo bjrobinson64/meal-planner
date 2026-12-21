@@ -83,7 +83,8 @@ async function loadWeek(meals) {
 
   week.replaceChildren();
 
-  for (const day of days) {
+  for (let i = 0; i < days.length; i++) {
+    const day = days[i];
     const plan = planMap.get(day.date);
     const row = document.createElement("tr");
     const label = document.createElement("td");
@@ -129,7 +130,52 @@ async function loadWeek(meals) {
 
     leftoverCell.append(checkbox, " Leftovers");
 
-    row.append(label, mealCell, leftoverCell);
+    const actionsCell = document.createElement("td");
+
+    if (plan?.is_leftover === 0) {
+      if (day.date <= todayString()) {
+        const meal = meals.find((m) => m.id === plan.meal_id);
+
+        if (meal?.last_cooked === day.date) {
+          actionsCell.append("✓ Made");
+        } else {
+          const madeButton = document.createElement("button");
+          madeButton.textContent = "Made it";
+
+          madeButton.addEventListener("click", async () => {
+            const res = await fetch(`/api/meals/${plan.meal_id}/cooks`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ cooked_on: day.date }),
+            });
+
+            if (!res.ok) {
+              const data = await res.json();
+              errorText.textContent = data.error;
+              return;
+            }
+
+            errorText.textContent = "";
+            loadMeals();
+          });
+
+          actionsCell.append(madeButton);
+        }
+      }
+
+      if (i < days.length - 1) {
+        const leftoverButton = document.createElement("button");
+        leftoverButton.textContent = "+ leftovers tomorrow";
+
+        leftoverButton.addEventListener("click", () => {
+          savePlan(days[i + 1].date, plan.meal_id, true);
+        });
+
+        actionsCell.append(" ", leftoverButton);
+      }
+    }
+
+    row.append(label, mealCell, leftoverCell, actionsCell);
     week.append(row);
   }
 }

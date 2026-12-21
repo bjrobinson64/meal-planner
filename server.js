@@ -1,6 +1,7 @@
 const { DatabaseSync } = require("node:sqlite");
 const path = require("node:path");
 const express = require("express");
+const { isValidName, isValidDate } = require("./validate");
 const app = express();
 const port = 3000;
 const seedMeals = [
@@ -143,16 +144,6 @@ const deleteMealPlan = db.prepare("DELETE FROM meal_plan WHERE planned_on = ?");
 //express settings -------------------------------------------------------------------------------
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
-
-//functions-------------------------------------------------------------------------------------------
-
-function isValidName(name) {
-  return typeof name === "string" && name.trim() !== "";
-}
-
-function isValidDate(date) {
-  return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date);
-}
 
 //Routes
 

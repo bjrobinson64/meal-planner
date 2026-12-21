@@ -10,6 +10,7 @@ Save your meals with their recipes, log each time you make one, and plan the wee
 - **"Last made":** every meal shows "Made 3 days ago," "Made yesterday," or "Never made."
 - **This week:** a Sunday–Saturday view with a meal for each day. Changes save as you make them.
 - **Leftover days:** mark a day as leftovers of an earlier meal.
+- **Shortcuts in the week:** "Made it" logs a cook for that day (and shows "✓ Made" once logged); "+ leftovers tomorrow" plans the next day as leftovers of the same meal.
 
 ## Tech stack
 - **Server:** Node.js and Express 5, with a small REST API.
@@ -55,6 +56,7 @@ Open http://localhost:3000. On first run, the app creates `meals.db` and adds a 
 | DELETE | `/api/meals/:id` | Delete a meal and its history |
 | GET | `/api/meals/:id/cooks` | A meal's cook history, newest first |
 | POST | `/api/meals/:id/cooks` | Log a cook `{ cooked_on, notes }` |
+| GET | `/api/cooks?from=YYYY-MM-DD&to=YYYY-MM-DD` | Cooks logged in a date range |
 | DELETE | `/api/cooks/:id` | Remove a cook log entry |
 | GET | `/api/plan?from=YYYY-MM-DD&to=YYYY-MM-DD` | Planned days in a date range |
 | PUT | `/api/plan/:date` | Set a day's meal `{ meal_id, is_leftover }` (creates or replaces) |
@@ -72,7 +74,7 @@ Open http://localhost:3000. On first run, the app creates `meals.db` and adds a 
 - [x] Meals with recipes
 - [x] Cook log and "last made"
 - [x] Weekly plan with leftover days
-- [ ] "Made it" and "+ leftovers tomorrow" shortcuts in the week view
+- [x] "Made it" and "+ leftovers tomorrow" shortcuts in the week view
 - [ ] Split the server into modules (database, validation, one router per resource)
 - [ ] Suggest a week: meal tags, how many days a meal lasts, suggestions that favor meals you haven't had in a while
 - [ ] Unit tests

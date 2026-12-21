@@ -61,6 +61,7 @@ These have come up repeatedly, so check for them first:
 | DELETE | `/api/meals/:id` | |
 | GET | `/api/meals/:id/cooks` | newest first |
 | POST | `/api/meals/:id/cooks` | |
+| GET | `/api/cooks?from=&to=` | `meal_id`, `cooked_on` in a date range (the week view's "✓ Made" check) |
 | DELETE | `/api/cooks/:id` | |
 | GET | `/api/plan?from=&to=` | |
 | PUT | `/api/plan/:date` | upsert, `{ meal_id, is_leftover }` |
@@ -74,19 +75,19 @@ These have come up repeatedly, so check for them first:
 | 3 | Cook log and "last made" | done |
 | 3b A | Plan table and API | done |
 | 3b B1 | "This week" section, Sun–Sat: meal dropdown and Leftovers checkbox per day, saves on change | done |
-| **3b B2** | **"Made it" button** (cook days only: logs a cook for that row's date) and **"+ leftovers tomorrow"** (PUTs the next day's date with the same meal, `is_leftover: true`; not on Saturday) | **next** |
-| 3c | Split `server.js`: `db.js`, `validate.js`, and `routes/` with `express.Router()`. Teaches CommonJS modules and module caching. | after B2 |
+| **3b B2** | **"Made it" button** (cook days only: logs a cook for that row's date) and **"+ leftovers tomorrow"** (PUTs the next day's date with the same meal, `is_leftover: true`; not on Saturday). A row shows "✓ Made" when the cook log has that meal on that date (a `Set` of `"mealId|date"` keys). | done |
+| **3c** | Split `server.js`: `db.js`, `validate.js`, and `routes/` with `express.Router()`. Teaches CommonJS modules and module caching. | **next** |
 | 4 | Suggest my week: tags, "lasts N days" on meals, suggestion logic, first unit tests (e.g. `weekDays()` with a fixed date) | |
 | Styling | CSS basics, flexbox, CSS variables, responsive layout for phones. Possibly split `app.js` into ES modules. Can come before or after stage 4. | |
 | 5 | Grocery list from the week's ingredients | |
 | 6 | Deploy / phone access, and production basics (e.g. hide Express error pages) | |
 
 ### Open items
-- **Test B1:**
-  - set a day back to "- Nothing -" (it should clear, and the checkbox should grey out)
-  - rename a meal (the week dropdowns should update)
-- **Optional tidy-up in `loadWeek`:** move the select's `change` listener down next to the checkbox listener (build first, then wire behavior). Same idea for `historyList` in `loadMeals`.
-- **Before sharing the repo publicly:** add a README covering what the app does, the stack, and how to run it.
+- **Data:** rename "Pot Roast 8" back to "Pot Roast" (left over from a rename test).
+- **Optional:** add an `isValidDate` check to `DELETE /api/plan/:date` (a bad date currently gives 404 instead of 400).
+- **Optional:** the two "log a cook" fetches (history form and "Made it") could share a `logCook(mealId, date)` helper.
+- **Optional:** `loadWeek` awaits the plan and cooks fetches one after the other; `Promise.all` would run them together.
+- **Stage 4 edge case:** a leftover day can exist without a cook day before it.
 
 ## Owner's preferences
 - **Plans meals on Sundays,** so the week view is a fixed Sunday–Saturday week, not a rolling 7 days.

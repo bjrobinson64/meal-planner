@@ -73,8 +73,20 @@ async function savePlan(date, mealId, isLeftover) {
 
 async function loadWeek(meals) {
   const days = weekDays();
-  const res = await fetch(`/api/plan?from=${days[0].date}&to=${days[6].date}`);
-  const planRows = await res.json();
+  const planFetch = await fetch(
+    `/api/plan?from=${days[0].date}&to=${days[6].date}`,
+  );
+  const cooksFetch = await fetch(
+    `/api/cooks?from=${days[0].date}&to=${days[6].date}`,
+  );
+
+  const planRows = await planFetch.json();
+  const cookRows = await cooksFetch.json();
+
+  const cookedSet = new Set();
+  for (const c of cookRows) {
+    cookedSet.add(`${c.meal_id}|${c.cooked_on}`);
+  }
 
   const planMap = new Map();
   for (const p of planRows) {
@@ -134,9 +146,7 @@ async function loadWeek(meals) {
 
     if (plan?.is_leftover === 0) {
       if (day.date <= todayString()) {
-        const meal = meals.find((m) => m.id === plan.meal_id);
-
-        if (meal?.last_cooked === day.date) {
+        if (cookedSet.has(`${plan.meal_id}|${day.date}`)) {
           actionsCell.append("✓ Made");
         } else {
           const madeButton = document.createElement("button");

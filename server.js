@@ -116,7 +116,12 @@ const getCookLogsByMeal = db.prepare(`
 
 const deleteCookLog = db.prepare("DELETE FROM cook_log where id = ?");
 
-//Plan Statenents
+const getCookLogsByDate = db.prepare(`
+    SELECT meal_id, cooked_on 
+    FROM cook_log 
+    WHERE cooked_on BETWEEN ? AND ?`);
+
+//Plan Statements
 const getMealPlan = db.prepare(`
     SELECT meal_plan.planned_on, meal_plan.is_leftover, meals.id AS meal_id, meals.name
     FROM meal_plan
@@ -213,6 +218,17 @@ app.get("/api/meals/:id/cooks", (req, res) => {
   }
 
   res.status(200).json(getCookLogsByMeal.all(id));
+});
+
+app.get("/api/cooks", (req, res) => {
+  const from = req.query.from;
+  const to = req.query.to;
+
+  if (!isValidDate(from) || !isValidDate(to)) {
+    return res.status(400).json({ error: "Invalid date" });
+  }
+
+  res.status(200).json(getCookLogsByDate.all(from, to));
 });
 
 app.post("/api/meals/:id/cooks", (req, res) => {

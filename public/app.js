@@ -92,15 +92,6 @@ async function loadWeek(meals) {
     const mealCell = document.createElement("td");
     const select = document.createElement("select");
 
-    select.addEventListener("change", async () => {
-      if (select.value === "") {
-        const res = await fetch(`/api/plan/${day.date}`, { method: "DELETE" });
-        loadMeals();
-        return;
-      }
-      savePlan(day.date, select.value, checkbox.checked);
-    });
-
     const noneOption = document.createElement("option");
     noneOption.value = "";
     noneOption.textContent = "- Nothing -";
@@ -125,6 +116,14 @@ async function loadWeek(meals) {
     checkbox.disabled = !plan;
 
     checkbox.addEventListener("change", () => {
+      savePlan(day.date, select.value, checkbox.checked);
+    });
+    select.addEventListener("change", async () => {
+      if (select.value === "") {
+        await fetch(`/api/plan/${day.date}`, { method: "DELETE" });
+        loadMeals();
+        return;
+      }
       savePlan(day.date, select.value, checkbox.checked);
     });
 

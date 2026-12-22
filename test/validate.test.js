@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { isValidDate, isValidName } = require("../validate");
+const { isValidDate, isValidName, isValidLastsDays } = require("../validate");
 
 test("isValidName accepts a normal name", () => {
   assert.strictEqual(isValidName("Pizza"), true);
@@ -31,4 +31,19 @@ test('isValidDate rejects an impossible date, "2026-02-30"', () => {
 
 test('isValidDate rejects an impossible date, "2026-13-01"', () => {
   assert.strictEqual(isValidDate("2026-13-01"), false);
+});
+
+test('isValidLastsDays accepts 1, 7, "3"', () => {
+  assert.strictEqual(isValidLastsDays(1), true);
+  assert.strictEqual(isValidLastsDays(7), true);
+  assert.strictEqual(isValidLastsDays("3"), true);
+});
+
+test('isValidLastsDays rejects 0, 8, 2.5, "", "abc", undefined', () => {
+  assert.strictEqual(isValidLastsDays(0), false);
+  assert.strictEqual(isValidLastsDays(8), false);
+  assert.strictEqual(isValidLastsDays(2.5), false);
+  assert.strictEqual(isValidLastsDays(""), false);
+  assert.strictEqual(isValidLastsDays("abc"), false);
+  assert.strictEqual(isValidLastsDays(undefined), false);
 });

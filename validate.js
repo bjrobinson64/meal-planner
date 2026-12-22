@@ -16,4 +16,10 @@ function isValidDate(date) {
   return parsed.toISOString().slice(0, 10) === date;
 }
 
-module.exports = { isValidName, isValidDate };
+function isValidLastsDays(value) {
+  const n = Number(value);
+
+  return Number.isInteger(n) && n >= 1 && n <= 7;
+}
+
+module.exports = { isValidName, isValidDate, isValidLastsDays };

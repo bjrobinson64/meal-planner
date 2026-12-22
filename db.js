@@ -59,6 +59,17 @@ if (user_version < 3) {
     `);
 }
 
+if (user_version < 4) {
+  db.exec(`
+    BEGIN;
+    ALTER TABLE meals 
+    ADD COLUMN lasts_days INTEGER NOT NULL DEFAULT 1 
+    CHECK (lasts_days BETWEEN 1 AND 7);
+    PRAGMA user_version = 4;
+    COMMIT;
+    `);
+}
+
 //Seeding---------------------------------------------------------
 const row = db.prepare("SELECT COUNT(*) AS count FROM meals").get();
 if (row.count === 0) {

@@ -29,6 +29,6 @@ test('isValidDate rejects an impossible date, "2026-02-30"', () => {
   assert.strictEqual(isValidDate("2026-02-30"), false);
 });
 
-test('isValidDate rejects an impossible date, "2026-13-01', () => {
+test('isValidDate rejects an impossible date, "2026-13-01"', () => {
   assert.strictEqual(isValidDate("2026-13-01"), false);
 });

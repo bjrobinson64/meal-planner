@@ -7,6 +7,7 @@ const submitButton = document.querySelector("#submit-button");
 const cancelButton = document.querySelector("#cancel-button");
 const ingredientsInput = document.querySelector("#meal-ingredients");
 const instructionsInput = document.querySelector("#meal-instructions");
+const lastsDaysInput = document.querySelector("#meal-days");
 const week = document.querySelector("#week");
 
 let editingId = null;
@@ -258,7 +259,11 @@ async function loadMeals() {
     const li = document.createElement("li");
     const details = document.createElement("details");
     const summary = document.createElement("summary");
-    summary.textContent = `${meal.name} · ${lastMadeText(meal.last_cooked)}`;
+    let summaryString = `${meal.name} · ${lastMadeText(meal.last_cooked)}`;
+    if (meal.lasts_days > 1) {
+      summaryString += ` · Lasts ${meal.lasts_days} days`;
+    }
+    summary.textContent = summaryString;
     details.append(summary);
 
     if (meal.ingredients) addSection(details, "Ingredients", meal.ingredients);
@@ -276,6 +281,7 @@ async function loadMeals() {
       urlInput.value = meal.source_url ?? "";
       ingredientsInput.value = meal.ingredients ?? "";
       instructionsInput.value = meal.instructions ?? "";
+      lastsDaysInput.value = meal.lasts_days;
       editingId = meal.id;
       submitButton.textContent = "Save";
       cancelButton.hidden = false;
@@ -363,6 +369,7 @@ form.addEventListener("submit", async (event) => {
       source_url: urlInput.value || null,
       ingredients: ingredientsInput.value || null,
       instructions: instructionsInput.value || null,
+      lasts_days: lastsDaysInput.value || null,
     }),
   });
 

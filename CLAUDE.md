@@ -35,7 +35,7 @@ These have come up repeatedly, so check for them first:
 - **Code layout:**
   - `server.js`: the entry file (~17 lines). It sets up middleware, mounts the routers, serves `public/`, and listens.
   - `db.js`: the connection, `PRAGMA foreign_keys`, migrations, and seeding. It exports `db`, and module caching means one connection is shared.
-  - `validate.js`: exports `{ isValidName, isValidDate }`.
+  - `validate.js`: exports `{ isValidName, isValidDate, isValidLastsDays }`. `isValidDate` checks the shape and that the date really exists (round-trips through `toISOString`).
   - `routes/meals.js`, mounted at `/api/meals`.
   - `routes/plan.js`, mounted at `/api/plan`.
   - `routes/cooks.js`, mounted at `/api`, because it serves both `/meals/:id/cooks` and `/cooks`.
@@ -43,18 +43,19 @@ These have come up repeatedly, so check for them first:
   - Imports use destructuring, and each file requires only what it uses.
 - **Run it:** `npm install`, then `npm run dev` (that's `node --watch server.js`). Then open http://localhost:3000.
 - **Database:** `meals.db` is git-ignored. A fresh database is created and seeded on first run.
-- **Migrations:** each one is an `if (user_version < N)` block in `db.js`, wrapped in `BEGIN`/`COMMIT`, ending with `PRAGMA user_version = N`. Back up `meals.db` before running a new migration. Currently at **version 3**.
+- **Migrations:** each one is an `if (user_version < N)` block in `db.js`, wrapped in `BEGIN`/`COMMIT`, ending with `PRAGMA user_version = N`. Back up `meals.db` before running a new migration. Currently at **version 4** (`meals.lasts_days`).
 - **Foreign keys:** `PRAGMA foreign_keys = ON` is run per connection. Child rows use `ON DELETE CASCADE`.
 - **Dates:** stored as `YYYY-MM-DD` text.
   - In the browser, use `toLocaleDateString("en-CA")` to get today's local date.
   - Avoid `new Date("YYYY-MM-DD")`, because it parses as UTC and can come out as the day before.
-- **Validation helpers:** `isValidName` and `isValidDate`.
+- **Validation helpers:** `isValidName`, `isValidDate`, and `isValidLastsDays` (a whole number 1–7; strings like `"3"` are accepted, and routes store `Number(...)`).
+- **Tests:** `npm test` runs `node --test` on `test/*.test.js` (built-in `node:test` and `node:assert/strict`). Keep testable logic in pure functions, and add a test for each branch.
 - **Status codes:** 400 for bad input, 404 when not found, 201 for a create, 204 for a delete.
 - **Formatting:** Prettier on save.
 - **Git:** commit after each working step, with short messages.
 
 ## Data model
-- **`meals`:** id, name, source_url, ingredients, instructions, created_at.
+- **`meals`:** id, name, source_url, ingredients, instructions, created_at, lasts_days (INTEGER NOT NULL DEFAULT 1, CHECK 1–7: how many dinners one cook covers).
 - **`cook_log`:** id, meal_id → meals (cascade), cooked_on, notes.
 - **`meal_plan`:** id, planned_on (UNIQUE), meal_id → meals (cascade), is_leftover (0/1, CHECK).
   - One dinner per date.
@@ -65,8 +66,8 @@ These have come up repeatedly, so check for them first:
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/meals` | includes `last_cooked` (LEFT JOIN with MAX) |
-| POST | `/api/meals` | |
-| PUT | `/api/meals/:id` | |
+| POST | `/api/meals` | `lasts_days` optional (missing or null means 1); invalid gives 400 |
+| PUT | `/api/meals/:id` | same `lasts_days` rule; PUT replaces every field |
 | DELETE | `/api/meals/:id` | |
 | GET | `/api/meals/:id/cooks` | newest first |
 | POST | `/api/meals/:id/cooks` | |
@@ -86,8 +87,11 @@ These have come up repeatedly, so check for them first:
 | 3b B1 | "This week" section, Sun–Sat: meal dropdown and Leftovers checkbox per day, saves on change | done |
 | **3b B2** | **"Made it" button** (cook days only: logs a cook for that row's date) and **"+ leftovers tomorrow"** (PUTs the next day's date with the same meal, `is_leftover: true`; not on Saturday). A row shows "✓ Made" when the cook log has that meal on that date (a `Set` of `"mealId|date"` keys). | done |
 | 3c | Split `server.js`: `db.js`, `validate.js`, and `routes/` with `express.Router()`. Teaches CommonJS modules and module caching. | done |
-| **4** | Suggest my week: tags, "lasts N days" on meals, suggestion logic, first unit tests (e.g. `weekDays()` with a fixed date) | **next** (or Styling first; owner's choice) |
-| Styling | CSS basics, flexbox, CSS variables, responsive layout for phones. Possibly split `app.js` into ES modules. Can come before or after stage 4. | |
+| 4A | Unit tests: `node:test`, `npm test`, tests for `validate.js`. Found and fixed `isValidDate` accepting impossible dates. | done |
+| 4B | "Lasts N days": migration 4, `isValidLastsDays` (tests first), API, form field and list text. "+ leftovers" now fills the next `lasts_days - 1` days as leftovers, capped at Saturday, stopping at the first day planned with a different meal (same-meal days are rewritten, so a second click is harmless). It's shown only when `lasts_days > 1`. One reload after all PUTs. | done |
+| **4C** | Suggestions: a pure function in `suggest.js` with tests written first, then a route and a "Suggest" button with an Accept step. Favors meals not made recently, plans leftover days from `lasts_days`. | **next** |
+| 4D | Tags (many-to-many: `tags` and `meal_tags` with a composite primary key), used by suggestions for variety. Owner's default: protein or type tags; avoid the same tag on back-to-back cook days; filter the list by tag. Not yet confirmed. | |
+| Styling | CSS basics, flexbox, CSS variables, responsive layout for phones. Possibly split `app.js` into ES modules (that would also make `weekDays()` testable). | |
 | 5 | Grocery list from the week's ingredients | |
 | 6 | Deploy / phone access, and production basics (e.g. hide Express error pages) | |
 

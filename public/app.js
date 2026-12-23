@@ -174,14 +174,39 @@ async function loadWeek(meals) {
         }
       }
 
-      if (i < days.length - 1) {
+      const meal = meals.find((m) => m.id === plan.meal_id);
+      const lastsDays = meal?.lasts_days ?? 1;
+
+      if (lastsDays > 1 && i < days.length - 1) {
         const leftoverButton = document.createElement("button");
-        leftoverButton.textContent = "+ leftovers tomorrow";
+        leftoverButton.textContent = "+ leftovers";
 
-        leftoverButton.addEventListener("click", () => {
-          savePlan(days[i + 1].date, plan.meal_id, true);
+        leftoverButton.addEventListener("click", async () => {
+          const lastIndex = Math.min(i + lastsDays - 1, days.length - 1);
+          for (let j = i + 1; j <= lastIndex; j++) {
+            const existing = planMap.get(days[j].date);
+            if (existing && existing.meal_id !== plan.meal_id) {
+              break;
+            }
+
+            const res = await fetch(`/api/plan/${days[j].date}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                meal_id: plan.meal_id,
+                is_leftover: true,
+              }),
+            });
+            if (!res.ok) {
+              const data = await res.json();
+              errorText.textContent = data.error;
+              return;
+            }
+          }
+
+          errorText.textContent = "";
+          loadMeals();
         });
-
         actionsCell.append(" ", leftoverButton);
       }
     }

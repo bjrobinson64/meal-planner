@@ -10,7 +10,8 @@ Save your meals with their recipes, log each time you make one, and plan the wee
 - **"Last made":** every meal shows "Made 3 days ago," "Made yesterday," or "Never made."
 - **This week:** a Sunday–Saturday view with a meal for each day. Changes save as you make them.
 - **Leftover days:** mark a day as leftovers of an earlier meal.
-- **Shortcuts in the week:** "Made it" logs a cook for that day (and shows "✓ Made" once logged); "+ leftovers tomorrow" plans the next day as leftovers of the same meal.
+- **How long a meal lasts:** each meal records how many dinners it covers (1–7), shown in the list as "Lasts 3 days".
+- **Shortcuts in the week:** "Made it" logs a cook for that day (and shows "✓ Made" once logged). "+ leftovers" fills the following days as leftovers, for as many days as the meal lasts. It never goes past Saturday and never overwrites a different meal.
 
 ## Tech stack
 - **Server:** Node.js and Express 5, with a small REST API.
@@ -41,12 +42,14 @@ npm run dev
 
 Open http://localhost:3000. On first run, the app creates `meals.db` and adds a few sample meals. `npm run dev` restarts the server automatically when you save a file; `npm start` runs it without that.
 
+**Tests:** `npm test` runs the unit tests with Node's built-in test runner. There's nothing extra to install.
+
 ## How it works
 
 ### Data model
 | Table | Purpose |
 |---|---|
-| `meals` | Name, source URL, ingredients, instructions |
+| `meals` | Name, source URL, ingredients, instructions, how many days it lasts |
 | `cook_log` | One row per time a meal was cooked (date and notes) |
 | `meal_plan` | One row per planned date: the meal, and whether it's a leftover day |
 
@@ -63,8 +66,8 @@ Open http://localhost:3000. On first run, the app creates `meals.db` and adds a 
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/meals` | All meals, each with its most recent cook date |
-| POST | `/api/meals` | Add a meal |
-| PUT | `/api/meals/:id` | Update a meal |
+| POST | `/api/meals` | Add a meal `{ name, source_url, ingredients, instructions, lasts_days }` (`lasts_days` is optional and defaults to 1) |
+| PUT | `/api/meals/:id` | Update a meal (same fields) |
 | DELETE | `/api/meals/:id` | Delete a meal and its history |
 | GET | `/api/meals/:id/cooks` | A meal's cook history, newest first |
 | POST | `/api/meals/:id/cooks` | Log a cook `{ cooked_on, notes }` |
@@ -86,10 +89,11 @@ Open http://localhost:3000. On first run, the app creates `meals.db` and adds a 
 - [x] Meals with recipes
 - [x] Cook log and "last made"
 - [x] Weekly plan with leftover days
-- [x] "Made it" and "+ leftovers tomorrow" shortcuts in the week view
+- [x] "Made it" and "+ leftovers" shortcuts in the week view
 - [x] Split the server into modules (database, validation, one router per resource)
 - [ ] Suggest a week: meal tags, how many days a meal lasts, suggestions that favor meals you haven't had in a while
-- [ ] Unit tests
+- [x] Unit tests (validation so far)
+- [x] How many days a meal lasts, and leftovers that fill in automatically
 - [ ] Styling, and a layout that works on a phone
 - [ ] Grocery list built from the week's ingredients
 - [ ] Deploy for access from a phone
